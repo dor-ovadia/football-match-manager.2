@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Football Match Manager</title>
+<style>
+:root {
+  --bg: #0b0f0c;
+  --panel: #151c17;
+  --panel2: #1d2620;
+  --text: #ffffff;
+  --muted: #9fb2a5;
+  --green: #22c55e;
+  --green-dark: #15803d;
+  --gold: #facc15;
+  --red: #ef4444;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font-family: system-ui, "Segoe UI", Arial, sans-serif; font-size: 17px; }
+body { min-height: 100vh; padding-bottom: 24px; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 19px; margin: 0 0 10px; }
+h3 { font-size: 16px; margin: 14px 0 6px; color: var(--muted); }
+p { margin: 6px 0; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.hidden { display: none !important; }
+
+.topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
+  justify-content: space-between; padding: 14px 16px; background: #000; border-bottom: 2px solid var(--green); }
+
+.tabs { display: flex; gap: 6px; padding: 8px; background: var(--panel); position: sticky; top: 52px; z-index: 9; }
+.tab { flex: 1; padding: 12px 4px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--muted); font-size: 16px; font-weight: 600; cursor: pointer; }
+.tab.active { background: var(--green-dark); color: #fff; }
+
+main { padding: 12px; max-width: 760px; margin: 0 auto; }
+.view { display: none; }
+.view.active { display: block; animation: fade .25s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.card { display: flex; gap: 14px; align-items: center; background: var(--panel); border-radius: var(--radius);
+  padding: 18px; margin-bottom: 12px; cursor: pointer; border: 1px solid #22302a; }
+.card.big { min-height: 96px; }
+.card:active { transform: scale(.98); }
+.card-icon { font-size: 36px; }
+.card p { color: var(--muted); margin: 0; }
+
+.panel { background: var(--panel); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+.row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.row.between { justify-content: space-between; }
+.row.wrap { flex-wrap: wrap; }
+label { display: block; margin: 10px 0; }
+label.check { display: flex; gap: 8px; align-items: center; }
+input[type="text"], input[type="number"], select, textarea {
+  flex: 1; width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2f3d35;
+  background: var(--panel2); color: #fff; font-size: 17px; }
+input[type="range"] { width: 100%; accent-color: var(--green); }
+input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--green); }
+
+.btn { padding: 12px 16px; border: 0; border-radius: 12px; background: #2a3830; color: #fff;
+  font-size: 16px; font-weight: 600; cursor: pointer; min-height: 48px; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.primary { background: var(--green-dark); }
+.btn.gold { background: #a16207; }
+.btn.danger { background: #991b1b; }
+.btn.huge { min-height: 72px; font-size: 20px; flex: 1 1 45%; }
+.icon-btn { background: none; border: 0; font-size: 24px; color: #fff; cursor: pointer; min-width: 48px; min-height: 48px; }
+
+.badge { background: var(--green-dark); color: #fff; padding: 4px 12px; border-radius: 999px; font-weight: 700; }
+.msg { min-height: 1.2em; color: var(--gold); font-size: 15px; }
+.list { list-style: none; padding: 0; margin: 8px 0; }
+.list li { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 10px 12px; background: var(--panel2); border-radius: 10px; margin-bottom: 6px; }
+.list li .actions { display: flex; gap: 6px; }
+.small-btn { padding: 8px 10px; border: 0; border-radius: 8px; background: #2a3830; color: #fff; cursor: pointer; font-size: 14px; }
+.small-btn.danger { background: #7f1d1d; }
+
+.captain-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.pick-btn { padding: 14px 8px; border-radius: 12px; border: 2px solid #2f3d35; background: var(--panel2);
+  color: #fff; font-size: 16px; cursor: pointer; min-height: 56px; }
+.pick-btn.selected { border-color: var(--gold); background: #3f3a12; }
+.pick-btn:disabled { opacity: .35; }
+
+.reveal { text-align: center; font-size: 42px; font-weight: 800; padding: 40px 10px; color: var(--green);
+  background: var(--panel); border-radius: var(--radius); margin: 12px 0; }
+
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 12px 0; }
+.team { background: var(--panel); border-radius: var(--radius); padding: 14px; border-top: 4px solid var(--green); }
+.team-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.team-head input { font-size: 16px; padding: 8px; }
+.team ul { list-style: none; padding: 0; margin: 8px 0 0; }
+.team li { display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  padding: 6px 4px; border-bottom: 1px solid #22302a; }
+.captain { color: var(--gold); font-weight: 700; }
+
+.status { text-align: center; font-size: 22px; font-weight: 700; margin: 10px 0; color: var(--muted); }
+.status.active { color: var(--green); }
+.status.paused { color: var(--gold); }
+.status.ended { color: var(--red); }
+.clock { text-align: center; font-size: clamp(90px, 26vw, 200px); font-weight: 900;
+  font-variant-numeric: tabular-nums; letter-spacing: 2px; line-height: 1.05; direction: ltr; }
+.clock.warn { color: var(--gold); }
+.clock.alarm { color: var(--red); animation: pulse .5s infinite alternate; }
+@keyframes pulse { to { opacity: .45; } }
+.overtime { text-align: center; color: var(--gold); font-weight: 700; margin: 6px 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.clock-panel .btn.gold { width: 100%; }
+
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center;
+  justify-content: center; z-index: 50; padding: 16px; }
+.modal-box { background: var(--panel); border-radius: var(--radius); padding: 20px; width: 100%; max-width: 420px; }
+.modal-box .btn { width: 100%; margin-top: 8px; }
+
+:fullscreen #view-draw, :fullscreen #view-game { background: var(--bg); }
+@media (max-width: 380px) { .tab { font-size: 14px; } }
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <h1>Football Match Manager</h1>
+  <button id="btnSound" class="icon-btn" aria-label="הגדרות קול">🔊</button>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-view="home">בית</button>
+  <button class="tab" data-view="players">שחקנים</button>
+  <button class="tab" data-view="lists">רשימות</button>
+  <button class="tab" data-view="game">שעון</button>
+</nav>
+
+<main>
+  <!-- HOME -->
+  <section id="view-home" class="view active">
+    <div class="card big" data-go="draw">
+      <div class="card-icon">🎲</div>
+      <div><h2>חלוקת קבוצות</h2><p>הגרלה אקראית עם ראשי קבוצות</p></div>
+    </div>
+    <div class="card big" data-go="game">
+      <div class="card-icon">⏱️</div>
+      <div><h2>שעון משחק</h2><p id="homeClockText">מוכן · 00:00</p></div>
+    </div>
+    <div class="card big" data-go="players">
+      <div class="card-icon">👥</div>
+      <div><h2>שחקנים והגדרות</h2><p id="homePlayersText">0 שחקנים ברשימה</p></div>
+    </div>
+  </section>
+
+  <!-- PLAYERS -->
+  <section id="view-players" class="view">
+    <div class="panel">
+      <h2>הוספת שחקן</h2>
+      <div class="row">
+        <input id="inpName" type="text" placeholder="שם שחקן" maxlength="40">
+        <button id="btnAddOne" class="btn primary">הוסף</button>
+      </div>
+      <h3>הדבקת רשימה (שם בכל שורה)</h3>
+      <textarea id="inpBulk" rows="4" placeholder="דני&#10;יוסי&#10;משה"></textarea>
+      <button id="btnAddBulk" class="btn">הוסף רשימה</button>
+      <p id="playerMsg" class="msg" role="status"></p>
+    </div>
+    <div class="panel">
+      <div class="row between">
+        <h2>רשימת השחקנים</h2>
+        <span id="playerCount" class="badge">0</span>
+      </div>
+      <ul id="playerList" class="list"></ul>
+      <p id="playerEmpty" class="muted">אין שחקנים עדיין.</p>
+    </div>
+  </section>
+
+  <!-- SAVED LISTS -->
+  <section id="view-lists" class="view">
+    <div class="panel">
+      <h2>רשימות שמורות</h2>
+      <div class="row">
+        <input id="inpListName" type="text" placeholder="שם לרשימה חדשה" maxlength="40">
+        <button id="btnSaveList" class="btn primary">שמור רשימה</button>
+      </div>
+      <p id="listMsg" class="msg" role="status"></p>
+      <ul id="savedLists" class="list"></ul>
+      <p id="listsEmpty" class="muted">אין רשימות שמורות.</p>
+    </div>
+    <div class="panel">
+      <h3>נתונים</h3>
+      <button id="btnWipe" class="btn danger">מחק את כל הנתונים</button>
+    </div>
+  </section>
+
+  <!-- DRAW -->
+  <section id="view-draw" class="view">
+    <div class="panel">
+      <h2>הגדרות הגרלה</h2>
+      <label>מספר קבוצות: <b id="groupCountLabel">2</b></label>
+      <input id="rngGroups" type="range" min="2" max="8" value="2">
+      <label>רשימה: <select id="selList"></select></label>
+      <label class="check"><input type="checkbox" id="chkWithCaptains" checked> לבחור ראשי קבוצות</label>
+    </div>
+    <div class="panel">
+      <h2 id="drawStepTitle">בחירת ראשי קבוצות</h2>
+      <p id="drawStepHint" class="muted"></p>
+      <div id="captainPick" class="captain-grid"></div>
+      <div class="row">
+        <button id="btnCapConfirm" class="btn primary" disabled>אישור ראשי הקבוצות</button>
+        <button id="btnDraw" class="btn primary" disabled>בצע הגרלה</button>
+      </div>
+      <p id="drawMsg" class="msg" role="status"></p>
+    </div>
+    <div id="reveal" class="reveal hidden" aria-live="polite"></div>
+    <div id="results" class="results"></div>
+    <div class="row">
+      <button id="btnRedraw" class="btn">הגרלה מחדש</button>
+      <button id="btnFull" class="btn">מסך מלא</button>
+      <button id="btnWhats" class="btn">העתק ל-WhatsApp</button>
+      <button id="btnSaveResult" class="btn">שמור תוצאה אחרונה</button>
+    </div>
+    <p id="resultMsg" class="msg" role="status"></p>
+  </section>
+
+  <!-- GAME CLOCK -->
+  <section id="view-game" class="view">
+    <div class="panel clock-panel">
+      <div class="row between">
+        <label>משך: <select id="selDuration">
+          <option value="5">5 דקות</option><option value="10">10 דקות</option>
+          <option value="15">15 דקות</option><option value="20">20 דקות</option>
+          <option value="30">30 דקות</option><option value="45">45 דקות</option>
+          <option value="custom">מותאם אישית</option>
+        </select></label>
+        <input id="inpCustomMin" type="number" min="1" max="300" value="25" class="hidden">
+      </div>
+      <div id="gameStatus" class="status">מוכן</div>
+      <div id="clock" class="clock" aria-live="off">15:00</div>
+      <div id="overtimeInfo" class="overtime hidden">
+        תוספת זמן פעילה · <span id="otCount">0</span> פעמים · סה"כ <span id="otTotal">0</span> שניות
+      </div>
+      <div class="controls">
+        <button id="btnStart" class="btn huge primary">התחל משחק</button>
+        <button id="btnPause" class="btn huge">עצור</button>
+        <button id="btnResume" class="btn huge">המשך</button>
+        <button id="btnReset" class="btn huge">איפוס</button>
+      </div>
+      <button id="btnAddTime" class="btn huge gold">+2 דקות תוספת זמן</button>
+      <p id="wakeMsg" class="muted small"></p>
+      <p id="soundMsg" class="msg" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<!-- SOUND SETTINGS -->
+<div id="soundPanel" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h2>הגדרות קול</h2>
+    <label class="check"><input type="checkbox" id="chkSound" checked> הפעלת צלילים</label>
+    <label>עוצמה: <input id="rngVolume" type="range" min="0" max="100" value="80"></label>
+    <div class="row wrap">
+      <button class="btn" id="btnTestBeep">בדיקת צפצוף</button>
+      <button class="btn" id="btnTestSay">בדיקת הכרזה</button>
+      <button class="btn" id="btnTestWhistle">בדיקת שריקה</button>
+    </div>
+    <button class="btn primary" id="btnSoundClose">סגור</button>
+  </div>
+</div>
+
+<!-- GENERIC CONFIRM -->
+<div id="confirmBox" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <p id="confirmText"></p>
+    <div class="row">
+      <button class="btn danger" id="btnConfirmYes">אישור</button>
+      <button class="btn" id="btnConfirmNo">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Local storage helpers. Every access is wrapped so a failure shows a message
+// instead of crashing the app.
+const Store = (() => {
+  const KEYS = {
+    lists: 'fmm.lists',         // [{id, name, players:[{id,name}]}]
+    settings: 'fmm.settings',   // {volume, sound, groups, duration, lastListId}
+    clock: 'fmm.clock',         // persisted clock state
+    lastResult: 'fmm.lastResult'
+  };
+
+  let errorHandler = () => {};
+  function onError(fn) { errorHandler = fn; }
+
+  function read(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (e) {
+      errorHandler('שגיאה בקריאת נתונים שמורים. ייתכן שהנתונים פגומים.');
+      return fallback;
+    }
+  }
+
+  function write(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) {
+      errorHandler('שגיאה בשמירה מקומית. בדוק שיש מקום בזיכרון הדפדפן.');
+      return false;
+    }
+  }
+
+  function remove(key) {
+    try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+  }
+
+  let id = 0;
+  // Unique internal id: timestamp + counter + random part, so two players with
+  // the same name never get mixed up.
+  function newId() {
+    id += 1;
+    const rnd = Math.random().toString(36).slice(2, 8);
+    return `${Date.now().toString(36)}-${id}-${rnd}`;
+  }
+
+  return {
+    KEYS, onError, read, write, remove, newId,
+    getLists: () => read(KEYS.lists, []),
+    setLists: (lists) => write(KEYS.lists, lists),
+    getSettings: () => read(KEYS.settings, {}),
+    setSettings: (s) => write(KEYS.settings, s),
+    getClock: () => read(KEYS.clock, null),
+    setClock: (c) => write(KEYS.clock, c),
+    clearClock: () => remove(KEYS.clock),
+    getLastResult: () => read(KEYS.lastResult, null),
+    setLastResult: (r) => write(KEYS.lastResult, r),
+    clearAll: () => { Object.values(KEYS).forEach(remove); }
+  };
+})();
+
+</script>
+<script>
+// Sound system: Web Audio beeps and whistle, Speech Synthesis for the Hebrew
+// announcement. The AudioContext is created only after a user gesture (browsers
+// block audio otherwise), via Audio.unlock().
+const Audio_ = (() => {
+  let ctx = null;
+  let master = null;
+  let volume = 0.8;
+  let enabled = true;
+  let hebrewVoice = null;
+  let hebrewChecked = false;
+  let onStatus = () => {};
+
+  function setStatus(fn) { onStatus = fn; }
+
+  function ensureCtx() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { onStatus('הדפדפן הזה לא תומך בצלילים.'); return null; }
+      ctx = new AC();
+      master = ctx.createGain();
+      master.connect(ctx.destination);
+    }
+    master.gain.value = volume;
+    return ctx;
+  }
+
+  // Called from a click handler to start the sound system.
+  function unlock() {
+    const c = ensureCtx();
+    if (c && c.state === 'suspended') c.resume().catch(() => {});
+    checkHebrewVoice();
+    // Report whether sound is really running, so the user knows on the phone.
+    setTimeout(() => {
+      if (!ctx) return;
+      if (ctx.state === 'running') onStatus('הצליל פעיל.');
+      else onStatus('הדפדפן חוסם את הצליל כרגע. לחץ שוב על הכפתור.');
+    }, 200);
+    return c;
+  }
+
+  function setVolume(v) {
+    volume = Math.max(0, Math.min(1, v));
+    if (master) master.gain.value = volume;
+  }
+  function setEnabled(on) { enabled = !!on; }
+
+  // Short sharp beep, used for the last 10 seconds.
+  function beep() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'square';
+    osc.frequency.value = 1000;
+    g.gain.setValueAtTime(0.0001, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(1, c.currentTime + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.15);
+    osc.connect(g).connect(master);
+    osc.start();
+    osc.stop(c.currentTime + 0.16);
+  }
+
+  // Referee whistle: two fast high tones with a trill, synthesized (no file needed).
+  function whistle() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const t0 = c.currentTime;
+    const osc = c.createOscillator();
+    const lfo = c.createOscillator();
+    const lfoGain = c.createGain();
+    const g = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 2900;
+    lfo.frequency.value = 38;          // trill rate
+    lfoGain.gain.value = 260;          // trill depth
+    lfo.connect(lfoGain).connect(osc.frequency);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(1, t0 + 0.05);
+    g.gain.setValueAtTime(1, t0 + 1.4);
+    g.gain.linearRampToValueAtTime(0, t0 + 1.6);
+    osc.connect(g).connect(master);
+    osc.start(t0); lfo.start(t0);
+    osc.stop(t0 + 1.65); lfo.stop(t0 + 1.65);
+  }
+
+  function checkHebrewVoice() {
+    if (!('speechSynthesis' in window)) return false;
+    const pick = () => {
+      const voices = window.speechSynthesis.getVoices() || [];
+      hebrewVoice = voices.find(v => /^he/i.test(v.lang)) || null;
+      hebrewChecked = true;
+      return hebrewVoice;
+    };
+    if (!hebrewChecked) pick();
+    return !!hebrewVoice;
+  }
+
+  // Speaks "דקה אחרונה". Returns false when no Hebrew voice exists on the device.
+  function sayLastMinute() {
+    if (!enabled) return true;
+    if (!('speechSynthesis' in window)) {
+      onStatus('הדפדפן לא תומך בהכרזה קולית. ההכרזה לא תושמע.');
+      return false;
+    }
+    if (!checkHebrewVoice()) {
+      onStatus('לא נמצא קול עברי במכשיר. ההכרזה לא תושמע, הצפצופים והשריקה ימשיכו לפעול.');
+      return false;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance('דקה אחרונה');
+      u.lang = 'he-IL';
+      u.voice = hebrewVoice;
+      u.volume = volume;
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      onStatus('לא הצלחתי להשמיע הכרזה.');
+      return false;
+    }
+    return true;
+  }
+
+  function hasHebrewVoice() { return checkHebrewVoice(); }
+
+  return { unlock, setVolume, setEnabled, beep, whistle, sayLastMinute, hasHebrewVoice, setStatus,
+           get volume() { return volume; }, get enabled() { return enabled; } };
+})();
+
+</script>
+<script>
+// Match clock. Based on a deadline timestamp, not on subtracting one second per tick,
+// so there is no drift. Remaining time is recalculated from Date.now() every update,
+// including after the page returns from background or a reload.
+const MatchClock = (() => {
+  const ADD_MS = 120000;
+  const BEEP_FROM = 10;           // seconds
+  const STATUS = { READY: 'ready', RUNNING: 'running', PAUSED: 'paused', ENDED: 'ended', OVERTIME: 'overtime' };
+
+  let state = freshState();
+  let timer = null;
+  let listeners = { update: () => {}, event: () => {} };
+
+  function freshState() {
+    return {
+      status: STATUS.READY,
+      totalMs: 0,           // length of the current segment as set by the user (for display)
+      deadline: null,       // epoch ms, only while running
+      remainingMs: 0,       // used while paused or ready
+      otCount: 0,
+      otTotalMs: 0,
+      fired: { lastMinute: false, beeps: {}, end: false }
+    };
+  }
+
+  function now() { return Date.now(); }
+
+  function remaining() {
+    if (state.status === STATUS.RUNNING || state.status === STATUS.OVERTIME) {
+      return Math.max(0, state.deadline - now());
+    }
+    if (state.status === STATUS.ENDED) return 0;
+    return state.remainingMs;
+  }
+
+  function resetFired() {
+    state.fired = { lastMinute: false, beeps: {}, end: false };
+  }
+
+  // Mark thresholds already passed as fired, so reloading or a return from background
+  // never plays a burst of old sounds.
+  function markPassedAsFired(r) {
+    if (r <= 60000) state.fired.lastMinute = true;
+    for (let k = BEEP_FROM; k >= 1; k--) {
+      if (r <= k * 1000) state.fired.beeps[k] = true;
+    }
+  }
+
+  function emit(type, data) { listeners.event(type, data); }
+
+  // Called on each tick and on every state change: decides which sounds should fire now.
+  function check() {
+    if (state.status !== STATUS.RUNNING && state.status !== STATUS.OVERTIME) return;
+    const r = remaining();
+
+    if (!state.fired.lastMinute && r <= 60000 && r > 0) {
+      state.fired.lastMinute = true;
+      emit('lastMinute');
+    }
+
+    // Fire at most one beep per check. Thresholds passed during a long gap are marked
+    // as done so they are not played in a burst.
+    let beepDone = false;
+    for (let k = BEEP_FROM; k >= 1; k--) {
+      if (r <= k * 1000 && !state.fired.beeps[k]) {
+        state.fired.beeps[k] = true;
+        if (!beepDone && r > 0) { emit('beep', { second: k }); beepDone = true; }
+      }
+    }
+
+    if (r <= 0 && !state.fired.end) {
+      state.fired.end = true;
+      endMatch();
+      emit('end');
+    }
+  }
+
+  function endMatch() {
+    state.status = STATUS.ENDED;
+    state.deadline = null;
+    state.remainingMs = 0;
+    stopTicking();
+  }
+
+  function startTicking() {
+    stopTicking();
+    timer = setInterval(() => { tick(); }, 200);
+  }
+  function stopTicking() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function tick() {
+    check();
+    persist();
+    listeners.update(remaining(), state);
+  }
+
+  function persist() {
+    Store.setClock({
+      status: state.status,
+      deadline: state.deadline,
+      remainingMs: state.remainingMs,
+      totalMs: state.totalMs,
+      otCount: state.otCount,
+      otTotalMs: state.otTotalMs,
+      inOvertime: !!state.inOvertime,
+      fired: state.fired,
+      savedAt: now()
+    });
+  }
+
+  function start(durationMs) {
+    if (state.status === STATUS.RUNNING || state.status === STATUS.OVERTIME) return;
+    state.totalMs = durationMs;
+    state.remainingMs = durationMs;
+    state.deadline = now() + durationMs;
+    state.status = STATUS.RUNNING;
+    resetFired();
+    startTicking();
+    tick();
+  }
+
+  function pause() {
+    if (state.status !== STATUS.RUNNING && state.status !== STATUS.OVERTIME) return;
+    state.remainingMs = Math.max(0, state.deadline - now());
+    state.deadline = null;
+    state.status = STATUS.PAUSED;
+    stopTicking();
+    persist();
+    listeners.update(remaining(), state);
+  }
+
+  function resume() {
+    if (state.status !== STATUS.PAUSED) return;
+    state.deadline = now() + state.remainingMs;
+    state.status = state.inOvertime ? STATUS.OVERTIME : STATUS.RUNNING;
+    check();
+    startTicking();
+    tick();
+  }
+
+  function reset() {
+    stopTicking();
+    state = freshState();
+    Store.clearClock();
+    listeners.update(0, state);
+  }
+
+  // Adds 2 minutes. Running or paused: adds to the remaining time. Ended: starts a
+  // new overtime segment with 2:00 and re-arms the announcement events.
+  function addTime() {
+    if (state.status === STATUS.RUNNING || state.status === STATUS.OVERTIME) {
+      state.deadline += ADD_MS;
+      state.totalMs += ADD_MS;
+    } else if (state.status === STATUS.PAUSED) {
+      state.remainingMs += ADD_MS;
+      state.totalMs += ADD_MS;
+    } else {
+      // ended or ready: start overtime from the current moment
+      state.deadline = now() + ADD_MS;
+      state.remainingMs = ADD_MS;
+      state.status = STATUS.OVERTIME;
+      state.inOvertime = true;
+      startTicking();
+    }
+    state.otCount += 1;
+    state.otTotalMs += ADD_MS;
+    if (state.status === STATUS.OVERTIME || state.status === STATUS.RUNNING) {
+      state.inOvertime = state.inOvertime || state.otCount > 0;
+    }
+    // Recalculate: clear events for the new end time, but mark what has already
+    // passed for the new segment, so no old sound plays again.
+    resetFired();
+    markPassedAsFired(remaining());
+    check();
+    startTicking();
+    tick();
+  }
+
+  // Restores state after a refresh or reopening the app.
+  function restore() {
+    const saved = Store.getClock();
+    if (!saved) return;
+    state = { ...freshState(), ...saved, fired: saved.fired || freshState().fired };
+    if (state.status === STATUS.RUNNING || state.status === STATUS.OVERTIME) {
+      if (now() >= state.deadline) {
+        // The deadline passed while the page was closed: mark the end as already done,
+        // so no whistle plays on reload.
+        state.fired.end = true;
+        state.fired.lastMinute = true;
+        state.fired.beeps = { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 9: true, 10: true };
+        endMatch();
+      } else {
+        markPassedAsFired(remaining());
+        startTicking();
+      }
+    }
+    persist();
+  }
+
+  function onUpdate(fn) { listeners.update = fn; }
+  function onEvent(fn) { listeners.event = fn; }
+
+  // Returning to the app: recalculate from the deadline, do not count ticks.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') tick();
+  });
+
+  return {
+    STATUS, start, pause, resume, reset, addTime, restore, remaining,
+    onUpdate, onEvent, tick,
+    get state() { return state; }
+  };
+})();
+
+</script>
+<script>
+// Random group draw. Fisher-Yates shuffle (not sort with random), crypto randomness
+// when available. Group sizes differ by at most one. Captains stay in their group.
+const Draw = (() => {
+  // Unbiased random integer in [0, max) using crypto when available.
+  function randomInt(max) {
+    if (max <= 0) return 0;
+    const c = window.crypto || window.msCrypto;
+    if (c && c.getRandomValues) {
+      const range = 0x100000000;
+      const limit = range - (range % max);
+      const buf = new Uint32Array(1);
+      let v;
+      do { c.getRandomValues(buf); v = buf[0]; } while (v >= limit);
+      return v % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+
+  // Fisher-Yates: returns a new shuffled array; every item appears exactly once.
+  function shuffle(items) {
+    const a = items.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Validates the input before a draw. Returns an error message or null.
+  function validate(players, groupCount, captainIds) {
+    if (groupCount < 2 || groupCount > 8) return 'מספר הקבוצות חייב להיות בין 2 ל-8.';
+    if (players.length < groupCount) return 'אין מספיק שחקנים לכמות הקבוצות שנבחרה.';
+    if (captainIds && captainIds.length) {
+      if (captainIds.length !== groupCount) return 'מספר ראשי הקבוצות חייב להיות כמספר הקבוצות.';
+      if (new Set(captainIds).size !== captainIds.length) return 'שחקן לא יכול להיות ראש של יותר מקבוצה אחת.';
+      const ids = new Set(players.map(p => p.id));
+      if (captainIds.some(id => !ids.has(id))) return 'אחד מראשי הקבוצות אינו ברשימה.';
+    }
+    return null;
+  }
+
+  // players: [{id,name}], captainIds: ids in group order (may be empty).
+  // Returns [{name, captainId, members:[player...]}].
+  function run(players, groupCount, captainIds = []) {
+    const err = validate(players, groupCount, captainIds);
+    if (err) throw new Error(err);
+
+    const captains = captainIds.map(id => players.find(p => p.id === id));
+    const captainSet = new Set(captainIds);
+    const rest = shuffle(players.filter(p => !captainSet.has(p.id)));
+
+    // Sizes: n / g rounded, the first n % g groups get one extra. Group order is shuffled,
+    // so the extra player is not always in group 1.
+    const n = players.length;
+    const base = Math.floor(n / groupCount);
+    const extra = n % groupCount;
+    const order = shuffle([...Array(groupCount).keys()]);
+    const targets = Array(groupCount).fill(base);
+    for (let k = 0; k < extra; k++) targets[order[k]] += 1;
+
+    const groups = Array.from({ length: groupCount }, (_, i) => ({
+      name: `קבוצה ${i + 1}`,
+      captainId: captainIds[i] || null,
+      members: captains[i] ? [captains[i]] : []
+    }));
+
+    let idx = 0;
+    for (const g of groups) {
+      while (g.members.length < targets[groups.indexOf(g)] && idx < rest.length) {
+        g.members.push(rest[idx++]);
+      }
+    }
+    // Safety: all players must be placed exactly once.
+    if (idx !== rest.length) throw new Error('שגיאה פנימית בחלוקה. נסה שוב.');
+    return groups;
+  }
+
+  // Manual transfer of a player to another group. The captain cannot be moved.
+  function transfer(groups, playerId, toIndex) {
+    const from = groups.findIndex(g => g.members.some(m => m.id === playerId));
+    if (from < 0 || toIndex < 0 || toIndex >= groups.length || from === toIndex) return { ok: false };
+    const player = groups[from].members.find(m => m.id === playerId);
+    if (groups[from].captainId === playerId) return { ok: false, msg: 'ראש קבוצה לא יכול לעבור קבוצה.' };
+    groups[from].members = groups[from].members.filter(m => m.id !== playerId);
+    groups[toIndex].members.push(player);
+    return { ok: true };
+  }
+
+  return { randomInt, shuffle, validate, run, transfer };
+})();
+
+</script>
+<script>
+// Players and saved lists. Each player has an internal unique id, so two players
+// with the same name are never mixed up. Dialogs are built into the page (no alert/prompt).
+const Players = (() => {
+  let lists = [];
+  let currentId = null;
+
+  const $ = (id) => document.getElementById(id);
+  const norm = (s) => s.trim().replace(/\s+/g, ' ');
+
+  function save() {
+    Store.setLists(lists);
+    const s = Store.getSettings();
+    Store.setSettings({ ...s, currentListId: currentId });
+  }
+
+  function load() {
+    lists = Store.getLists() || [];
+    const s = Store.getSettings();
+    currentId = s.currentListId && lists.some(l => l.id === s.currentListId) ? s.currentListId : (lists[0] ? lists[0].id : null);
+  }
+
+  function current() { return lists.find(l => l.id === currentId) || null; }
+
+  function ensureList() {
+    if (!current()) {
+      const l = { id: Store.newId(), name: 'רשימה ראשית', players: [] };
+      lists.push(l);
+      currentId = l.id;
+      save();
+    }
+    return current();
+  }
+
+  function players() { return current() ? current().players : []; }
+
+  function isDup(name, excludeId) {
+    const k = norm(name).toLowerCase();
+    return players().some(p => p.id !== excludeId && norm(p.name).toLowerCase() === k);
+  }
+
+  function msg(text, target = 'playerMsg') { $(target).textContent = text; }
+
+  // Simple built-in confirm dialog.
+  function confirmAsk(text, onYes) {
+    $('confirmText').textContent = text;
+    $('confirmBox').classList.remove('hidden');
+    const yes = $('btnConfirmYes');
+    const no = $('btnConfirmNo');
+    const close = () => {
+      $('confirmBox').classList.add('hidden');
+      yes.onclick = null; no.onclick = null;
+    };
+    yes.onclick = () => { close(); onYes(); };
+    no.onclick = close;
+  }
+
+  function addPlayer(name) {
+    ensureList().players.push({ id: Store.newId(), name });
+    save();
+    renderPlayers();
+    App.refreshHome();
+  }
+
+  function addOne() {
+    const name = norm($('inpName').value);
+    if (!name) { msg('לא ניתן להוסיף שם ריק.'); return; }
+    if (isDup(name)) {
+      confirmAsk(`השם "${name}" כבר קיים ברשימה. להוסיף בכל זאת?`, () => {
+        addPlayer(name);
+        $('inpName').value = '';
+        msg(`נוסף: ${name}`);
+      });
+      return;
+    }
+    addPlayer(name);
+    $('inpName').value = '';
+    msg(`נוסף: ${name}`);
+  }
+
+  function addBulk() {
+    const lines = $('inpBulk').value.split(/\r?\n/).map(norm).filter(Boolean);
+    if (!lines.length) { msg('הרשימה ריקה.'); return; }
+    ensureList();
+    const seen = new Set(players().map(p => norm(p.name).toLowerCase()));
+    let added = 0, skipped = 0;
+    for (const n of lines) {
+      const k = n.toLowerCase();
+      if (seen.has(k)) { skipped++; continue; }
+      seen.add(k);
+      players().push({ id: Store.newId(), name: n });
+      added++;
+    }
+    save();
+    $('inpBulk').value = '';
+    renderPlayers();
+    App.refreshHome();
+    msg(`נוספו ${added} שחקנים${skipped ? `, דולגו ${skipped} כפולים` : ''}.`);
+  }
+
+  function editPlayer(id, li) {
+    const p = players().find(x => x.id === id);
+    if (!p) return;
+    li.innerHTML = '';
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = p.name;
+    inp.maxLength = 40;
+    const ok = btn('שמור', 'small-btn', () => {
+      const name = norm(inp.value);
+      if (!name) { msg('שם ריק אינו מותר.'); return; }
+      if (isDup(name, id)) { msg(`השם "${name}" כבר קיים.`); return; }
+      p.name = name; save(); renderPlayers(); App.refreshHome();
+    });
+    const cancel = btn('ביטול', 'small-btn', () => renderPlayers());
+    li.append(inp, actionsOf(ok, cancel));
+    inp.focus();
+  }
+
+  function removePlayer(id) {
+    const p = players().find(x => x.id === id);
+    if (!p) return;
+    confirmAsk(`למחוק את ${p.name}?`, () => {
+      const cur = current();
+      cur.players = cur.players.filter(x => x.id !== id);
+      save(); renderPlayers(); App.refreshHome();
+    });
+  }
+
+  function btn(text, cls, fn) {
+    const b = document.createElement('button');
+    b.textContent = text;
+    b.className = cls;
+    b.onclick = fn;
+    return b;
+  }
+  function actionsOf(...els) {
+    const d = document.createElement('div');
+    d.className = 'actions';
+    d.append(...els);
+    return d;
+  }
+
+  function renderPlayers() {
+    const ul = $('playerList');
+    ul.innerHTML = '';
+    const list = players();
+    list.forEach(p => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = p.name;
+      li.append(name, actionsOf(
+        btn('ערוך', 'small-btn', () => editPlayer(p.id, li)),
+        btn('מחק', 'small-btn danger', () => removePlayer(p.id))
+      ));
+      ul.appendChild(li);
+    });
+    $('playerCount').textContent = list.length;
+    $('playerEmpty').classList.toggle('hidden', list.length > 0);
+    App.refreshHome();
+    App.fillListSelect();
+  }
+
+  function renderLists() {
+    const ul = $('savedLists');
+    ul.innerHTML = '';
+    lists.forEach(l => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = `${l.name} (${l.players.length})${l.id === currentId ? ' · פעילה' : ''}`;
+      li.append(name, actionsOf(
+        btn('טען', 'small-btn', () => loadList(l.id)),
+        btn('שנה שם', 'small-btn', () => renameList(l.id, li)),
+        btn('מחק', 'small-btn danger', () => deleteList(l.id))
+      ));
+      ul.appendChild(li);
+    });
+    $('listsEmpty').classList.toggle('hidden', lists.length > 0);
+    App.refreshHome();
+  }
+
+  function loadList(id) {
+    currentId = id; save();
+    renderPlayers(); renderLists();
+    App.fillListSelect();
+    msg(`נטענה הרשימה: ${current().name}`);
+  }
+
+  function saveAsNewList() {
+    const name = norm($('inpListName').value);
+    if (!name) { msg('נא להזין שם לרשימה.', 'listMsg'); return; }
+    const src = players().map(p => ({ id: Store.newId(), name: p.name }));
+    const l = { id: Store.newId(), name, players: src };
+    lists.push(l);
+    currentId = l.id;
+    save();
+    $('inpListName').value = '';
+    renderPlayers(); renderLists(); App.fillListSelect();
+    msg(`נשמרה רשימה חדשה: ${name}`, 'listMsg');
+  }
+
+  function renameList(id, li) {
+    const l = lists.find(x => x.id === id);
+    li.innerHTML = '';
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.value = l.name; inp.maxLength = 40;
+    const ok = btn('שמור', 'small-btn', () => {
+      const name = norm(inp.value);
+      if (!name) { msg('שם ריק אינו מותר.', 'listMsg'); return; }
+      l.name = name; save(); renderLists(); App.fillListSelect();
+    });
+    li.append(inp, actionsOf(ok, btn('ביטול', 'small-btn', () => renderLists())));
+    inp.focus();
+  }
+
+  function deleteList(id) {
+    const l = lists.find(x => x.id === id);
+    confirmAsk(`למחוק את הרשימה "${l.name}"? הפעולה אינה הפיכה.`, () => {
+      lists = lists.filter(x => x.id !== id);
+      if (currentId === id) currentId = lists[0] ? lists[0].id : null;
+      save();
+      renderPlayers(); renderLists(); App.fillListSelect();
+    });
+  }
+
+  function wipeAll() {
+    confirmAsk('למחוק את כל הנתונים השמורים (שחקנים, רשימות, תוצאות ושעון)? הפעולה אינה הפיכה.', () => {
+      Store.clearAll();
+      lists = []; currentId = null;
+      renderPlayers(); renderLists(); App.fillListSelect(); App.resetAllUi();
+      msg('כל הנתונים נמחקו.', 'listMsg');
+    });
+  }
+
+  function init() {
+    load();
+    ensureList();
+    Store.onError((text) => msg(text, 'listMsg'));
+    $('btnAddOne').onclick = addOne;
+    $('inpName').addEventListener('keydown', (e) => { if (e.key === 'Enter') addOne(); });
+    $('btnAddBulk').onclick = addBulk;
+    $('btnSaveList').onclick = saveAsNewList;
+    $('btnWipe').onclick = wipeAll;
+    renderPlayers(); renderLists();
+  }
+
+  return {
+    init, load, players, current, ensureList, renderPlayers, renderLists, wipeAll, confirmAsk,
+    get currentId() { return currentId; }, lists: () => lists
+  };
+})();
+
+</script>
+<script>
+// Draw screen UI: settings, captain selection, animation, result cards, transfers.
+const DrawUi = (() => {
+  const $ = (id) => document.getElementById(id);
+  let picks = [];          // captain ids in click order
+  let confirmed = false;   // captains confirmed
+  let groups = null;       // last result
+  let lastSettings = null; // {count, captainIds}
+
+  function groupCount() { return Number($('rngGroups').value); }
+  function withCaptains() { return $('chkWithCaptains').checked; }
+
+  function resetSelection() {
+    picks = []; confirmed = false; groups = null;
+    $('results').innerHTML = '';
+    renderCaptains();
+  }
+
+  function fillListSelect() {
+    const sel = $('selList');
+    const prev = sel.value;
+    sel.innerHTML = '';
+    Players.lists().forEach(l => {
+      const o = document.createElement('option');
+      o.value = l.id;
+      o.textContent = `${l.name} (${l.players.length})`;
+      sel.appendChild(o);
+    });
+    if (Players.currentId) sel.value = Players.currentId;
+    else if (prev) sel.value = prev;
+  }
+
+  function activePlayers() {
+    const id = $('selList').value;
+    const l = Players.lists().find(x => x.id === id);
+    return l ? l.players : [];
+  }
+
+  function renderCaptains() {
+    const n = groupCount();
+    const list = activePlayers();
+    const box = $('captainPick');
+    box.innerHTML = '';
+    $('groupCountLabel').textContent = n;
+
+    if (!withCaptains()) {
+      $('captainPick').classList.add('hidden');
+      $('drawStepTitle').textContent = 'הגרלה רגילה';
+      $('drawStepHint').textContent = 'כל השחקנים מחולקים באקראי, ללא ראשי קבוצות.';
+      $('btnCapConfirm').disabled = true;
+      $('btnDraw').disabled = list.length < n || list.length === 0;
+      if (list.length < n) $('drawMsg').textContent = 'אין מספיק שחקנים לכמות הקבוצות.';
+      else $('drawMsg').textContent = '';
+      return;
+    }
+    $('captainPick').classList.remove('hidden');
+
+    if (confirmed) {
+      $('drawStepTitle').textContent = 'ראשי הקבוצות שנבחרו';
+      $('drawStepHint').textContent = 'אשר את הבחירה ולחץ על "בצע הגרלה".';
+      picks.forEach((id, i) => {
+        const p = list.find(x => x.id === id);
+        const b = document.createElement('button');
+        b.className = 'pick-btn selected';
+        b.textContent = `⭐ ${p ? p.name : '?'} · קבוצה ${i + 1}`;
+        b.disabled = true;
+        box.appendChild(b);
+      });
+      $('btnCapConfirm').disabled = true;
+      $('btnDraw').disabled = false;
+      $('drawMsg').textContent = '';
+      return;
+    }
+
+    $('drawStepTitle').textContent = 'בחירת ראשי קבוצות';
+    $('drawStepHint').textContent = `בחר ${n} ראשי קבוצות (נבחרו ${picks.length} מתוך ${n}).`;
+    if (list.length < n) $('drawMsg').textContent = 'אין מספיק שחקנים לכמות הקבוצות.';
+    else $('drawMsg').textContent = '';
+
+    list.forEach(p => {
+      const b = document.createElement('button');
+      const idx = picks.indexOf(p.id);
+      b.className = 'pick-btn' + (idx >= 0 ? ' selected' : '');
+      b.textContent = idx >= 0 ? `⭐ ${p.name} (${idx + 1})` : p.name;
+      b.disabled = idx < 0 && picks.length >= n;
+      b.onclick = () => {
+        if (idx >= 0) picks.splice(idx, 1);
+        else picks.push(p.id);
+        renderCaptains();
+      };
+      box.appendChild(b);
+    });
+    $('btnCapConfirm').disabled = picks.length !== n;
+    $('btnDraw').disabled = true;
+  }
+
+  function confirmCaptains() {
+    if (picks.length !== groupCount()) return;
+    confirmed = true;
+    renderCaptains();
+  }
+
+  function validateNow() {
+    const list = activePlayers();
+    const caps = withCaptains() ? picks.slice() : [];
+    return Draw.validate(list, groupCount(), caps);
+  }
+
+  // Random reveal text, then the result. Cosmetic only, so it does not delay the result.
+  function animate(done) {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const box = $('reveal');
+    box.classList.remove('hidden');
+    const names = activePlayers().map(p => p.name);
+    if (reduce || !names.length) { box.classList.add('hidden'); done(); return; }
+    let t = 0;
+    const iv = setInterval(() => {
+      box.textContent = names[Draw.randomInt(names.length)];
+      t++;
+      if (t >= 12) {
+        clearInterval(iv);
+        box.classList.add('hidden');
+        done();
+      }
+    }, 70);
+  }
+
+  function runDraw() {
+    const err = validateNow();
+    if (err) { $('drawMsg').textContent = err; return; }
+    const caps = withCaptains() ? picks.slice() : [];
+    lastSettings = { count: groupCount(), captainIds: caps };
+    $('drawMsg').textContent = '';
+    $('btnDraw').disabled = true;
+    animate(() => {
+      try {
+        groups = Draw.run(activePlayers(), groupCount(), caps);
+      } catch (e) {
+        $('drawMsg').textContent = e.message;
+        $('btnDraw').disabled = false;
+        return;
+      }
+      renderResults();
+      saveResult();
+      $('btnDraw').disabled = false;
+    });
+  }
+
+  function redraw() {
+    if (!lastSettings) { runDraw(); return; }
+    runDraw();
+  }
+
+  function saveResult() {
+    if (!groups) return;
+    Store.setLastResult({ at: Date.now(), groups });
+  }
+
+  function renderResults() {
+    const box = $('results');
+    box.innerHTML = '';
+    groups.forEach((g, gi) => {
+      const card = document.createElement('div');
+      card.className = 'team';
+
+      const head = document.createElement('div');
+      head.className = 'team-head';
+      const nameInp = document.createElement('input');
+      nameInp.type = 'text';
+      nameInp.value = g.name;
+      nameInp.maxLength = 30;
+      nameInp.setAttribute('aria-label', 'שם הקבוצה');
+      nameInp.onchange = () => {
+        const v = nameInp.value.trim();
+        g.name = v || `קבוצה ${gi + 1}`;
+        saveResult();
+        renderResults();
+      };
+      const count = document.createElement('span');
+      count.className = 'badge';
+      count.textContent = `${g.members.length} שחקנים`;
+      head.append(nameInp, count);
+
+      const ul = document.createElement('ul');
+      g.members.forEach(m => {
+        const li = document.createElement('li');
+        const isCap = m.id === g.captainId;
+        const span = document.createElement('span');
+        span.textContent = (isCap ? '⭐ ' : '') + m.name;
+        if (isCap) span.className = 'captain';
+        li.appendChild(span);
+        if (!isCap && groups.length > 1) {
+          const sel = document.createElement('select');
+          sel.setAttribute('aria-label', 'העבר לקבוצה אחרת');
+          const ph = document.createElement('option');
+          ph.textContent = 'העבר ל...';
+          ph.value = '';
+          sel.appendChild(ph);
+          groups.forEach((other, oi) => {
+            if (oi === gi) return;
+            const o = document.createElement('option');
+            o.value = String(oi);
+            o.textContent = other.name;
+            sel.appendChild(o);
+          });
+          sel.onchange = () => {
+            if (sel.value === '') return;
+            const r = Draw.transfer(groups, m.id, Number(sel.value));
+            if (r.ok) { saveResult(); renderResults(); }
+            else $('resultMsg').textContent = r.msg || 'לא ניתן להעביר את השחקן.';
+          };
+          li.appendChild(sel);
+        }
+        ul.appendChild(li);
+      });
+
+      const total = document.createElement('p');
+      total.className = 'muted small';
+      total.textContent = `סה"כ בקבוצה: ${g.members.length}`;
+      card.append(head, ul, total);
+      box.appendChild(card);
+    });
+    const sizes = groups.map(g => g.members.length);
+    const diff = Math.max(...sizes) - Math.min(...sizes);
+    $('resultMsg').textContent = diff <= 1 ? 'החלוקה תקינה: הפרש של שחקן לכל היותר.' : 'שגיאה: הפרש שחקנים גדול מאחד.';
+  }
+
+  function whatsappText() {
+    if (!groups) return '';
+    return groups.map(g => {
+      const lines = [`*${g.name}* (${g.members.length})`];
+      g.members.forEach(m => lines.push(m.id === g.captainId ? `⭐ ${m.name}` : `• ${m.name}`));
+      return lines.join('\n');
+    }).join('\n\n');
+  }
+
+  async function copyWhatsapp() {
+    const text = whatsappText();
+    if (!text) { $('resultMsg').textContent = 'אין תוצאה להעתקה. בצע הגרלה קודם.'; return; }
+    try {
+      await navigator.clipboard.writeText(text);
+      $('resultMsg').textContent = 'הועתק בפורמט WhatsApp.';
+    } catch (e) {
+      // Fallback: select the text in a temporary field so the user can copy it manually.
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+      ta.remove();
+      $('resultMsg').textContent = ok ? 'הועתק בפורמט WhatsApp.' : 'ההעתקה האוטומטית נחסמה. נסה שוב בלחיצה על הכפתור.';
+    }
+  }
+
+  function toggleFullscreen() {
+    const el = $('results');
+    try {
+      if (!document.fullscreenElement) el.requestFullscreen();
+      else document.exitFullscreen();
+    } catch (e) {
+      $('resultMsg').textContent = 'מסך מלא אינו זמין בדפדפן הזה.';
+    }
+  }
+
+  function saveLastNow() {
+    if (!groups) { $('resultMsg').textContent = 'אין תוצאה לשמירה.'; return; }
+    saveResult();
+    $('resultMsg').textContent = 'התוצאה האחרונה נשמרה.';
+  }
+
+  function init() {
+    fillListSelect();
+    $('rngGroups').addEventListener('input', () => { picks = []; confirmed = false; groups = null; $('results').innerHTML = ''; renderCaptains(); });
+    $('chkWithCaptains').addEventListener('change', () => { picks = []; confirmed = false; renderCaptains(); });
+    $('selList').addEventListener('change', () => { picks = []; confirmed = false; renderCaptains(); });
+    $('btnCapConfirm').onclick = confirmCaptains;
+    $('btnDraw').onclick = runDraw;
+    $('btnRedraw').onclick = redraw;
+    $('btnFull').onclick = toggleFullscreen;
+    $('btnWhats').onclick = copyWhatsapp;
+    $('btnSaveResult').onclick = saveLastNow;
+    document.addEventListener('fullscreenchange', () => {
+      $('btnFull').textContent = document.fullscreenElement ? 'יציאה ממסך מלא' : 'מסך מלא';
+    });
+    const saved = Store.getLastResult();
+    if (saved && saved.groups) { groups = saved.groups; renderResults(); }
+    renderCaptains();
+  }
+
+  return { init, fillListSelect, renderCaptains, resetSelection, get hasResult() { return !!groups; } };
+})();
+
+</script>
+<script>
+// App entry: navigation, match clock screen, sound settings, screen wake lock, startup.
+const App = (() => {
+  const $ = (id) => document.getElementById(id);
+  let wakeLock = null;
+  const STATUS_TEXT = {
+    ready: 'מוכן', running: 'המשחק פעיל', paused: 'המשחק בהפסקה',
+    ended: 'המשחק הסתיים', overtime: 'תוספת זמן פעילה'
+  };
+
+  // ---------- navigation ----------
+  function showView(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${name}`));
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
+    window.scrollTo({ top: 0 });
+    if (name === 'draw') { DrawUi.fillListSelect(); DrawUi.renderCaptains(); }
+  }
+
+  // ---------- home ----------
+  function refreshHome() {
+    const n = Players.players().length;
+    $('homePlayersText').textContent = `${n} שחקנים ברשימה`;
+  }
+
+  // ---------- match clock ----------
+  function durationMs() {
+    if ($('selDuration').value === 'custom') {
+      const v = Number($('inpCustomMin').value);
+      if (!Number.isInteger(v) || v < 1 || v > 300) return null;
+      return v * 60000;
+    }
+    return Number($('selDuration').value) * 60000;
+  }
+
+  function fmt(ms) {
+    const total = Math.ceil(ms / 1000);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function setWake(on) {
+    const msg = $('wakeMsg');
+    if (on) {
+      if (!('wakeLock' in navigator)) { msg.textContent = 'מניעת כיבוי מסך אינה נתמכת בדפדפן הזה.'; return; }
+      navigator.wakeLock.request('screen')
+        .then(l => { wakeLock = l; msg.textContent = 'מניעת כיבוי מסך פעילה בזמן המשחק.'; })
+        .catch(() => { msg.textContent = 'לא ניתן למנוע כיבוי מסך כרגע.'; });
+    } else if (wakeLock) {
+      wakeLock.release().catch(() => {});
+      wakeLock = null;
+    }
+  }
+
+  function updateClockUi(remaining, state) {
+    const status = state.status;
+    const r = remaining;
+    $('clock').textContent = fmt(r);
+    $('clock').classList.toggle('warn', r <= 60000 && r > 10000);
+    $('clock').classList.toggle('alarm', r <= 10000 && r > 0 && status !== 'ready');
+    $('gameStatus').textContent = STATUS_TEXT[status] || 'מוכן';
+    $('gameStatus').className = 'status ' + (status === 'running' || status === 'overtime' ? 'active' : status === 'paused' ? 'paused' : status === 'ended' ? 'ended' : '');
+    $('overtimeInfo').classList.toggle('hidden', !(state.otCount > 0));
+    $('otCount').textContent = state.otCount;
+    $('otTotal').textContent = Math.round(state.otTotalMs / 1000);
+    $('homeClockText').textContent = `${STATUS_TEXT[status] || 'מוכן'} · ${fmt(r)}`;
+    $('btnStart').disabled = !(status === 'ready');
+    $('btnPause').disabled = !(status === 'running' || status === 'overtime');
+    $('btnResume').disabled = status !== 'paused';
+  }
+
+  function onClockEvent(type) {
+    if (type === 'lastMinute') Audio_.sayLastMinute();
+    if (type === 'beep') Audio_.beep();
+    if (type === 'end') {
+      Audio_.whistle();
+      setWake(false);
+      $('gameStatus').textContent = 'סיום המשחק';
+      $('soundMsg').textContent = '';
+    }
+  }
+
+  function startMatch() {
+    Audio_.unlock();
+    if (MatchClock.state.status === MatchClock.STATUS.ENDED) {
+      $('soundMsg').textContent = 'המשחק הסתיים. לחץ איפוס להתחלה חדשה, או על תוספת זמן.';
+      return;
+    }
+    const ms = durationMs();
+    if (ms === null) { $('soundMsg').textContent = 'הזן מספר דקות בין 1 ל-300.'; return; }
+    MatchClock.start(ms);
+    setWake(true);
+  }
+
+  function pauseMatch() { MatchClock.pause(); setWake(false); }
+  function resumeMatch() { Audio_.unlock(); MatchClock.resume(); setWake(true); }
+
+  function resetMatch() {
+    const st = MatchClock.state.status;
+    const doReset = () => { MatchClock.reset(); setWake(false); $('soundMsg').textContent = ''; };
+    if (st === 'running' || st === 'overtime' || st === 'paused') {
+      Players.confirmAsk('לאפס את השעון? המשחק הנוכחי יימחק.', doReset);
+    } else {
+      doReset();
+    }
+  }
+
+  function addMatchTime() {
+    Audio_.unlock();
+    MatchClock.addTime();
+    setWake(true);
+  }
+
+  // ---------- sound settings ----------
+  function openSound(open) { $('soundPanel').classList.toggle('hidden', !open); }
+
+  function saveSoundSettings() {
+    Store.setSettings({ ...Store.getSettings(),
+      volume: Number($('rngVolume').value) / 100,
+      sound: $('chkSound').checked });
+  }
+
+  function initSound() {
+    const s = Store.getSettings();
+    const vol = s.volume != null ? s.volume : 0.8;
+    $('rngVolume').value = Math.round(vol * 100);
+    $('chkSound').checked = s.sound !== false;
+    Audio_.setVolume(vol);
+    Audio_.setEnabled(s.sound !== false);
+    Audio_.setStatus((text) => { $('soundMsg').textContent = text; });
+
+    $('rngVolume').oninput = () => { Audio_.setVolume(Number($('rngVolume').value) / 100); saveSoundSettings(); };
+    $('chkSound').onchange = () => { Audio_.setEnabled($('chkSound').checked); saveSoundSettings(); };
+    $('btnTestBeep').onclick = () => { Audio_.unlock(); Audio_.beep(); };
+    $('btnTestSay').onclick = () => { Audio_.unlock(); Audio_.sayLastMinute(); };
+    $('btnTestWhistle').onclick = () => { Audio_.unlock(); Audio_.whistle(); };
+    $('btnSound').onclick = () => { Audio_.unlock(); openSound(true); };
+    $('btnSoundClose').onclick = () => openSound(false);
+  }
+
+  function initSettings() {
+    const s = Store.getSettings();
+    if (s.duration) $('selDuration').value = s.duration;
+    if (s.duration === 'custom' && s.customMin) $('inpCustomMin').value = s.customMin;
+    $('inpCustomMin').classList.toggle('hidden', $('selDuration').value !== 'custom');
+    $('selDuration').onchange = () => {
+      $('inpCustomMin').classList.toggle('hidden', $('selDuration').value !== 'custom');
+      Store.setSettings({ ...Store.getSettings(), duration: $('selDuration').value, customMin: $('inpCustomMin').value });
+    };
+    $('inpCustomMin').onchange = () => Store.setSettings({ ...Store.getSettings(), customMin: $('inpCustomMin').value });
+  }
+
+  function resetAllUi() {
+    MatchClock.reset(); setWake(false);
+    DrawUi.resetSelection();
+    refreshHome();
+  }
+
+  // ---------- startup ----------
+  function init() {
+    Store.onError((text) => { $('soundMsg').textContent = text; });
+
+    document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showView(t.dataset.view)));
+    document.querySelectorAll('[data-go]').forEach(c => c.addEventListener('click', () => showView(c.dataset.go)));
+
+    Players.init();
+    DrawUi.init();
+    initSound();
+    initSettings();
+
+    $('btnStart').onclick = startMatch;
+    $('btnPause').onclick = pauseMatch;
+    $('btnResume').onclick = resumeMatch;
+    $('btnReset').onclick = resetMatch;
+    $('btnAddTime').onclick = addMatchTime;
+
+    MatchClock.onUpdate(updateClockUi);
+    MatchClock.onEvent(onClockEvent);
+    MatchClock.restore();
+    MatchClock.tick();
+    if (MatchClock.state.status === 'running' || MatchClock.state.status === 'overtime') setWake(true);
+
+    // Returning to the app can re-acquire the wake lock (the browser releases it when hidden).
+    document.addEventListener('visibilitychange', () => {
+      const st = MatchClock.state.status;
+      if (document.visibilityState === 'visible' && (st === 'running' || st === 'overtime')) setWake(true);
+    });
+
+    refreshHome();
+    $('wakeMsg').textContent = $('wakeMsg').textContent || 'ייתכן שהדפדפן יגביל צלילים ברקע. השעון עצמו יתעדכן נכון בחזרה לאפליקציה.';
+  }
+
+  return { init, refreshHome, fillListSelect: () => DrawUi.fillListSelect(), resetAllUi };
+})();
+
+document.addEventListener('DOMContentLoaded', App.init);
+
+</script>
+</body>
+</html>
